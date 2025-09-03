@@ -1,47 +1,96 @@
-// src/api.ts
+import axios from "axios";
+// The User type can now be imported correctly
+import type { Inventory, Item, Tag, User, Category } from "./types";
 
-import type { Inventory, Item } from "./types";
+const apiClient = axios.create({
+  baseURL: "http://localhost:3001/api",
+  withCredentials: true,
+});
 
+// INVENTORY API
+export const inventoryApi = {
+  getInventories: async (): Promise<Inventory[]> => {
+    const res = await apiClient.get("/inventories");
+    return res.data;
+  },
+  getLatest: async (): Promise<Inventory[]> => {
+    const res = await apiClient.get("/inventories/latest");
+    return res.data;
+  },
+  getPopular: async (): Promise<Inventory[]> => {
+    const res = await apiClient.get("/inventories/popular");
+    return res.data;
+  },
+  createInventory: async (data: Pick<Inventory, "title" | "description" | "categoryId">): Promise<Inventory> => {
+    const payload = { ...data, categoryId: parseInt(data.categoryId, 10) };
+    const res = await apiClient.post("/inventories", payload);
+    return res.data;
+  },
+  // ADDED: updateInventory function
+  updateInventory: async (id: string | number, data: Partial<Inventory>): Promise<Inventory> => {
+    const res = await apiClient.put(`/inventories/${id}`, data);
+    return res.data;
+  },
+  // ADDED: deleteInventory function
+  deleteInventory: async (id: string | number): Promise<void> => {
+    await apiClient.delete(`/inventories/${id}`);
+  },
+};
 
-let inventories: Inventory[] = [];
-let items: Item[] = [];
-let idCounter = 1;
+// CATEGORY API (for the form dropdown)
+export const categoryApi = {
+  getCategories: async (): Promise<Category[]> => {
+    // NOTE: You must create a GET /api/categories endpoint on your backend for this to work
+    const res = await apiClient.get('/categories');
+    return res.data;
+  }
+}
 
-export const api = {
-  // Inventory CRUD
-  getInventories: (): Inventory[] => inventories,
-  getInventory: (id: number): Inventory | undefined =>
-    inventories.find((inv) => inv.id === id),
-  createInventory: (data: Omit<Inventory, "id">): Inventory => {
-    const newInv = { ...data, id: idCounter++ };
-    inventories.push(newInv);
-    return newInv;
+// ITEM API (was missing)
+export const itemApi = {
+  getItems: async (): Promise<Item[]> => {
+    const res = await apiClient.get("/items");
+    return res.data;
   },
-  updateInventory: (id: number, data: Partial<Inventory>): Inventory | null => {
-    const index = inventories.findIndex((inv) => inv.id === id);
-    if (index === -1) return null;
-    inventories[index] = { ...inventories[index], ...data };
-    return inventories[index];
+  createItem: async (data: Omit<Item, "id" | "createdAt" | "updatedAt">): Promise<Item> => {
+    const res = await apiClient.post("/items", data);
+    return res.data;
   },
-  deleteInventory: (id: number): void => {
-    inventories = inventories.filter((inv) => inv.id !== id);
+  updateItem: async (id: string, data: Partial<Item>): Promise<Item> => {
+    const res = await apiClient.put(`/items/${id}`, data);
+    return res.data;
   },
+  deleteItem: async (id: string): Promise<void> => {
+    await apiClient.delete(`/items/${id}`);
+  },
+};
 
-  // Item CRUD
-  getItems: (): Item[] => items,
-  getItem: (id: number): Item | undefined => items.find((it) => it.id === id),
-  createItem: (data: Omit<Item, "id">): Item => {
-    const newItem = { ...data, id: idCounter++ };
-    items.push(newItem);
-    return newItem;
+// TAGS API
+export const tagsApi = {
+  getTags: async (): Promise<Tag[]> => {
+    const res = await apiClient.get("/tags");
+    return res.data;
+  }
+};
+
+// ... (userApi and adminApi remain the same)
+export const userApi = {
+  getOwnedInventories: async (): Promise<Inventory[]> => {
+    const res = await apiClient.get("/user/owned");
+    return res.data;
   },
-  updateItem: (id: number, data: Partial<Item>): Item | null => {
-    const index = items.findIndex((it) => it.id === id);
-    if (index === -1) return null;
-    items[index] = { ...items[index], ...data };
-    return items[index];
+  getAccessibleInventories: async (): Promise<Inventory[]> => {
+    const res = await apiClient.get("/user/accessible");
+    return res.data;
+  }
+}
+
+export const adminApi = {
+  getUsers: async (): Promise<User[]> => {
+    const res = await apiClient.get("/admin/users");
+    return res.data;
   },
-  deleteItem: (id: number): void => {
-    items = items.filter((it) => it.id !== id);
-  },
+  updateUsers: async (action: string, userIds: string[]): Promise<void> => {
+    await apiClient.post("/admin/users/update", { action, userIds });
+  }
 };
